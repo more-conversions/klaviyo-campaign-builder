@@ -72,6 +72,13 @@ Antworte als JSON: { "suggestions": ["..."], "reasoning": "..." }`;
 Jede Headline sollte maximal 40 Zeichen lang, aufmerksamkeitsstark und markengerecht sein.
 Antworte als JSON: { "suggestions": ["..."], "reasoning": "..." }`;
 
+    case "subheadline":
+      return `${baseContext}\n\nGeneriere ${count} verschiedene Subheadlines für den Hero-Bereich der E-Mail.
+Die Subheadline ergänzt die Headline und liefert zusätzlichen Kontext oder einen Benefit.
+Jede Subheadline sollte maximal 80 Zeichen lang, informativ und unterstützend zur Headline sein.
+${context.existingCopy ? `Die aktuelle Headline lautet: "${context.existingCopy}"` : ""}
+Antworte als JSON: { "suggestions": ["..."], "reasoning": "..." }`;
+
     default:
       return `${baseContext}\n\nGeneriere ${count} kreative Vorschläge.
 Antworte als JSON: { "suggestions": ["..."], "reasoning": "..." }`;

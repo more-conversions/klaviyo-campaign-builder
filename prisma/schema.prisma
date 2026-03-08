@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Brand {
+  id             String     @id @default(cuid())
+  name           String
+  slug           String     @unique
+  klaviyoApiKey  String
+  tonality       String     @default("")
+  targetAudience String     @default("")
+  llmProvider    String     @default("openai")
+  syncedAt       DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  campaigns      Campaign[]
+}
+
+model Campaign {
+  id               String   @id @default(cuid())
+  name             String
+  status           String   @default("draft")
+  klaviyoCampaignId String?
+  campaignType     String   @default("newsletter")
+  customGoal       String   @default("")
+  wizardData       String   @default("{}")
+  brandId          String
+  brand            Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}

@@ -20,58 +20,153 @@ import {
   Wand2,
   Eye,
   Upload,
+  Sparkles,
 } from "lucide-react";
+
+type GeneratingField = "headline" | "subheadline" | "cta" | "all" | null;
 
 export default function StepBanner() {
   const { banner, setBanner, brand, purpose } = useCampaignStore();
 
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatingField, setGeneratingField] = useState<GeneratingField>(null);
   const [headlineSuggestions, setHeadlineSuggestions] = useState<string[]>([]);
+  const [subheadlineSuggestions, setSubheadlineSuggestions] = useState<string[]>([]);
+  const [ctaSuggestions, setCtaSuggestions] = useState<string[]>([]);
   const [generateError, setGenerateError] = useState<string | null>(null);
 
+  const isGenerating = generatingField !== null;
+
+  const fetchAISuggestions = async (
+    type: string,
+    existingCopy?: string,
+    count: number = 5
+  ) => {
+    const res = await fetch("/api/ai/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type,
+        context: {
+          campaignType: purpose.campaignType,
+          brandName: brand.name,
+          tonality: brand.tonality,
+          goal: purpose.customGoal,
+          existingCopy,
+        },
+        count,
+        provider: brand.llmProvider,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Fehler bei der KI-Generierung");
+    }
+
+    return data.suggestions || [];
+  };
+
   const handleGenerateHeadline = async () => {
-    setIsGenerating(true);
+    setGeneratingField("headline");
     setGenerateError(null);
     setHeadlineSuggestions([]);
 
     try {
-      const res = await fetch("/api/ai/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "headline",
-          context: {
-            campaignType: purpose.campaignType,
-            brandName: brand.name,
-            tonality: brand.tonality,
-            goal: purpose.customGoal,
-          },
-          count: 5,
-          provider: brand.llmProvider,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setGenerateError(data.error || "Fehler bei der KI-Generierung");
-        return;
-      }
-
-      setHeadlineSuggestions(data.suggestions || []);
-    } catch {
-      setGenerateError("Netzwerkfehler bei der KI-Generierung");
+      const suggestions = await fetchAISuggestions("headline");
+      setHeadlineSuggestions(suggestions);
+    } catch (err) {
+      setGenerateError(err instanceof Error ? err.message : "Netzwerkfehler bei der KI-Generierung");
     } finally {
-      setIsGenerating(false);
+      setGeneratingField(null);
+    }
+  };
+
+  const handleGenerateSubheadline = async () => {
+    setGeneratingField("subheadline");
+    setGenerateError(null);
+    setSubheadlineSuggestions([]);
+
+    try {
+      const suggestions = await fetchAISuggestions(
+        "subheadline",
+        banner.headline || undefined
+      );
+      setSubheadlineSuggestions(suggestions);
+    } catch (err) {
+      setGenerateError(err instanceof Error ? err.message : "Netzwerkfehler bei der KI-Generierung");
+    } finally {
+      setGeneratingField(null);
+    }
+  };
+
+  const handleGenerateCta = async () => {
+    setGeneratingField("cta");
+    setGenerateError(null);
+    setCtaSuggestions([]);
+
+    try {
+      const suggestions = await fetchAISuggestions("cta");
+      setCtaSuggestions(suggestions);
+    } catch (err) {
+      setGenerateError(err instanceof Error ? err.message : "Netzwerkfehler bei der KI-Generierung");
+    } finally {
+      setGeneratingField(null);
+    }
+  };
+
+  const handleGenerateAll = async () => {
+    setGeneratingField("all");
+    setGenerateError(null);
+    setHeadlineSuggestions([]);
+    setSubheadlineSuggestions([]);
+    setCtaSuggestions([]);
+
+    try {
+      // Generate all three in parallel
+      const [headlines, subheadlines, ctas] = await Promise.all([
+        fetchAISuggestions("headline", undefined, 3),
+        fetchAISuggestions("subheadline", banner.headline || undefined, 3),
+        fetchAISuggestions("cta", undefined, 3),
+      ]);
+
+      setHeadlineSuggestions(headlines);
+      setSubheadlineSuggestions(subheadlines);
+      setCtaSuggestions(ctas);
+
+      // Auto-apply the first suggestions
+      setBanner({
+        headline: headlines[0] || banner.headline,
+        subheadline: subheadlines[0] || banner.subheadline,
+        bannerCtaText: ctas[0] || banner.bannerCtaText,
+      });
+    } catch (err) {
+      setGenerateError(err instanceof Error ? err.message : "Netzwerkfehler bei der KI-Generierung");
+    } finally {
+      setGeneratingField(null);
     }
   };
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2">
-          <Image className="h-5 w-5 text-primary" />
-          <CardTitle>Banner & Hero</CardTitle>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Image className="h-5 w-5 text-primary" />
+            <CardTitle>Banner & Hero</CardTitle>
+          </div>
+          <Button
+            onClick={handleGenerateAll}
+            disabled={isGenerating}
+            size="sm"
+          >
+            {generatingField === "all" ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-2 h-4 w-4" />
+            )}
+            Alles mit KI generieren
+          </Button>
         </div>
         <CardDescription>
           Gestalte den Hero-Bereich deiner E-Mail mit Bild, Headline und
@@ -80,6 +175,13 @@ export default function StepBanner() {
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {/* Global Error */}
+        {generateError && (
+          <div className="rounded-md border border-red-200 bg-red-50 p-3">
+            <p className="text-sm text-red-600">{generateError}</p>
+          </div>
+        )}
+
         {/* Image URL */}
         <div className="space-y-2">
           <Label htmlFor="banner-image">Bild-URL</Label>
@@ -91,12 +193,12 @@ export default function StepBanner() {
               onChange={(e) => setBanner({ imageUrl: e.target.value })}
               className="flex-1"
             />
-            <Button variant="outline" size="icon" disabled title="Upload kommt sp\u00e4ter">
+            <Button variant="outline" size="icon" disabled title="Upload kommt später">
               <Upload className="h-4 w-4" />
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Gib eine Bild-URL ein. Upload-Funktion folgt in einer sp\u00e4teren
+            Gib eine Bild-URL ein. Upload-Funktion folgt in einer späteren
             Version.
           </p>
         </div>
@@ -118,8 +220,9 @@ export default function StepBanner() {
               variant="outline"
               onClick={handleGenerateHeadline}
               disabled={isGenerating}
+              size="sm"
             >
-              {isGenerating ? (
+              {generatingField === "headline" ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <Wand2 className="mr-2 h-4 w-4" />
@@ -128,15 +231,11 @@ export default function StepBanner() {
             </Button>
           </div>
 
-          {generateError && (
-            <p className="text-sm text-red-600">{generateError}</p>
-          )}
-
-          {/* AI Suggestions */}
+          {/* Headline Suggestions */}
           {headlineSuggestions.length > 0 && (
             <div className="space-y-2">
               <Label className="text-xs text-muted-foreground">
-                KI-Vorschl\u00e4ge (klicken zum \u00dcbernehmen):
+                KI-Vorschläge (klicken zum Übernehmen):
               </Label>
               <div className="flex flex-wrap gap-2">
                 {headlineSuggestions.map((suggestion, idx) => (
@@ -157,36 +256,116 @@ export default function StepBanner() {
         {/* Subheadline */}
         <div className="space-y-2">
           <Label htmlFor="banner-subheadline">Subheadline</Label>
-          <Input
-            id="banner-subheadline"
-            placeholder="Erg\u00e4nzender Text unter der Headline..."
-            value={banner.subheadline}
-            onChange={(e) => setBanner({ subheadline: e.target.value })}
-          />
+          <div className="flex gap-2">
+            <Input
+              id="banner-subheadline"
+              placeholder="Ergänzender Text unter der Headline..."
+              value={banner.subheadline}
+              onChange={(e) => setBanner({ subheadline: e.target.value })}
+              className="flex-1"
+            />
+            <Button
+              variant="outline"
+              onClick={handleGenerateSubheadline}
+              disabled={isGenerating}
+              size="sm"
+            >
+              {generatingField === "subheadline" ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Wand2 className="mr-2 h-4 w-4" />
+              )}
+              KI generieren
+            </Button>
+          </div>
+
+          {/* Subheadline Suggestions */}
+          {subheadlineSuggestions.length > 0 && (
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">
+                KI-Vorschläge (klicken zum Übernehmen):
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {subheadlineSuggestions.map((suggestion, idx) => (
+                  <Badge
+                    key={idx}
+                    variant="secondary"
+                    className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
+                    onClick={() => setBanner({ subheadline: suggestion })}
+                  >
+                    {suggestion}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <Separator />
 
         {/* CTA */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="banner-cta-text">Banner CTA Text</Label>
-            <Input
-              id="banner-cta-text"
-              placeholder="z.B. Jetzt entdecken"
-              value={banner.bannerCtaText}
-              onChange={(e) => setBanner({ bannerCtaText: e.target.value })}
-            />
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Banner CTA</Label>
+            <Button
+              variant="outline"
+              onClick={handleGenerateCta}
+              disabled={isGenerating}
+              size="sm"
+            >
+              {generatingField === "cta" ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Wand2 className="mr-2 h-4 w-4" />
+              )}
+              CTA generieren
+            </Button>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="banner-cta-url">Banner CTA URL</Label>
-            <Input
-              id="banner-cta-url"
-              placeholder="https://example.com/landing"
-              value={banner.bannerCtaUrl}
-              onChange={(e) => setBanner({ bannerCtaUrl: e.target.value })}
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="banner-cta-text" className="text-xs text-muted-foreground">
+                Button-Text
+              </Label>
+              <Input
+                id="banner-cta-text"
+                placeholder="z.B. Jetzt entdecken"
+                value={banner.bannerCtaText}
+                onChange={(e) => setBanner({ bannerCtaText: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="banner-cta-url" className="text-xs text-muted-foreground">
+                Button-URL
+              </Label>
+              <Input
+                id="banner-cta-url"
+                placeholder="https://example.com/landing"
+                value={banner.bannerCtaUrl}
+                onChange={(e) => setBanner({ bannerCtaUrl: e.target.value })}
+              />
+            </div>
           </div>
+
+          {/* CTA Suggestions */}
+          {ctaSuggestions.length > 0 && (
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">
+                KI-Vorschläge (klicken zum Übernehmen):
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {ctaSuggestions.map((suggestion, idx) => (
+                  <Badge
+                    key={idx}
+                    variant="secondary"
+                    className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
+                    onClick={() => setBanner({ bannerCtaText: suggestion })}
+                  >
+                    {suggestion}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <Separator />
@@ -252,7 +431,7 @@ export default function StepBanner() {
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <Image className="h-10 w-10" />
                     <p className="text-sm">
-                      F\u00fclle die Felder oben aus, um eine Vorschau zu sehen
+                      Fülle die Felder oben aus, um eine Vorschau zu sehen
                     </p>
                   </div>
                 )}

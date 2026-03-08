@@ -39,13 +39,13 @@ const CAMPAIGN_TYPES: CampaignTypeOption[] = [
   {
     type: "newsletter",
     title: "Newsletter",
-    description: "Regelm\u00e4\u00dfige Updates und Inhalte f\u00fcr deine Abonnenten",
+    description: "Regelmäßige Updates und Inhalte für deine Abonnenten",
     icon: <FileText className="h-5 w-5" />,
   },
   {
     type: "product-launch",
     title: "Produkt-Launch",
-    description: "Neue Produkte oder Features ank\u00fcndigen und bewerben",
+    description: "Neue Produkte oder Features ankündigen und bewerben",
     icon: <Zap className="h-5 w-5" />,
   },
   {
@@ -57,18 +57,18 @@ const CAMPAIGN_TYPES: CampaignTypeOption[] = [
   {
     type: "re-engagement",
     title: "Re-Engagement",
-    description: "Inaktive Kunden zur\u00fcckgewinnen und reaktivieren",
+    description: "Inaktive Kunden zurückgewinnen und reaktivieren",
     icon: <RefreshCw className="h-5 w-5" />,
   },
   {
     type: "seasonal",
     title: "Saisonale Kampagne",
-    description: "Feiertage, Jahreszeiten und besondere Anl\u00e4sse",
+    description: "Feiertage, Jahreszeiten und besondere Anlässe",
     icon: <Send className="h-5 w-5" />,
   },
   {
     type: "announcement",
-    title: "Ank\u00fcndigung",
+    title: "Ankündigung",
     description: "Wichtige Neuigkeiten und Unternehmensupdates",
     icon: <Target className="h-5 w-5" />,
   },
@@ -122,14 +122,14 @@ export default function StepCampaignPurpose() {
 
       if (!res.ok) {
         setSuggestionsError(
-          data.error || "Fehler beim Laden der Vorschl\u00e4ge"
+          data.error || "Fehler beim Laden der Vorschläge"
         );
         return;
       }
 
       setSimilarCampaigns(Array.isArray(data) ? data : []);
     } catch {
-      setSuggestionsError("Netzwerkfehler beim Laden der Vorschl\u00e4ge");
+      setSuggestionsError("Netzwerkfehler beim Laden der Vorschläge");
     } finally {
       setIsLoadingSuggestions(false);
     }
@@ -143,7 +143,7 @@ export default function StepCampaignPurpose() {
           <CardTitle>Kampagnen-Zweck</CardTitle>
         </div>
         <CardDescription>
-          W\u00e4hle den Kampagnentyp und definiere dein spezifisches Ziel.
+          Wähle den Kampagnentyp und definiere dein spezifisches Ziel.
         </CardDescription>
       </CardHeader>
 
@@ -202,7 +202,7 @@ export default function StepCampaignPurpose() {
         {/* AI Suggestions */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Label>KI-Vorschl\u00e4ge aus fr\u00fcheren Kampagnen</Label>
+            <Label>KI-Vorschläge aus früheren Kampagnen</Label>
             <Button
               variant="outline"
               size="sm"
@@ -214,7 +214,7 @@ export default function StepCampaignPurpose() {
               ) : (
                 <Search className="mr-2 h-4 w-4" />
               )}
-              KI-Vorschl\u00e4ge laden
+              KI-Vorschläge laden
             </Button>
           </div>
 
@@ -251,7 +251,7 @@ export default function StepCampaignPurpose() {
                     )}
                     {sc.campaign.openRate !== undefined && (
                       <p className="text-xs text-muted-foreground">
-                        \u00d6ffnungsrate:{" "}
+                        Öffnungsrate:{" "}
                         {(sc.campaign.openRate * 100).toFixed(1)}%
                       </p>
                     )}
@@ -265,7 +265,7 @@ export default function StepCampaignPurpose() {
             !isLoadingSuggestions &&
             !suggestionsError && (
               <p className="text-sm text-muted-foreground">
-                Klicke auf &quot;KI-Vorschl\u00e4ge laden&quot;, um \u00e4hnliche
+                Klicke auf &quot;KI-Vorschläge laden&quot;, um ähnliche
                 Kampagnen aus deinem Verlauf zu finden.
               </p>
             )}

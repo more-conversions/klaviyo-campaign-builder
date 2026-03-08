@@ -58,6 +58,12 @@ interface CampaignStore {
   isCreating: boolean;
   setCreating: (creating: boolean) => void;
 
+  // Campaign persistence
+  campaignId: string | null;
+  setCampaignId: (id: string | null) => void;
+  isSaving: boolean;
+  setSaving: (saving: boolean) => void;
+
   // Full data getter
   getWizardData: () => CampaignWizardData;
 
@@ -79,6 +85,7 @@ const STEPS: WizardStep[] = [
 ];
 
 const initialBrand: BrandConfig = {
+  brandId: undefined,
   name: "",
   tonality: "",
   targetAudience: "",
@@ -184,6 +191,11 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   isCreating: false,
   setCreating: (creating) => set({ isCreating: creating }),
 
+  campaignId: null,
+  setCampaignId: (id) => set({ campaignId: id }),
+  isSaving: false,
+  setSaving: (saving) => set({ isSaving: saving }),
+
   getWizardData: () => {
     const s = get();
     return {
@@ -213,5 +225,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
       sendSettings: initialSendSettings,
       isSyncing: false,
       isCreating: false,
+      campaignId: null,
+      isSaving: false,
     }),
 }));

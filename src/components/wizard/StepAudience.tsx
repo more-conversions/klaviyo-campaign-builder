@@ -130,7 +130,7 @@ export default function StepAudience() {
           <CardTitle>Zielgruppe</CardTitle>
         </div>
         <CardDescription>
-          W\u00e4hle die Listen und Segmente, an die deine Kampagne gesendet werden
+          Wähle die Listen und Segmente, an die deine Kampagne gesendet werden
           soll.
         </CardDescription>
       </CardHeader>
@@ -171,7 +171,7 @@ export default function StepAudience() {
             {/* Available Audiences */}
             <div className="space-y-3">
               <Label>
-                Verf\u00fcgbare Listen & Segmente ({availableAudiences.length})
+                Verfügbare Listen & Segmente ({availableAudiences.length})
               </Label>
               {availableAudiences.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
@@ -224,7 +224,7 @@ export default function StepAudience() {
                               ) : (
                                 <Plus className="mr-1 h-3 w-3" />
                               )}
-                              Einschlie\u00dfen
+                              Einschließen
                             </Button>
                             <Button
                               variant={excluded ? "destructive" : "outline"}
@@ -237,7 +237,7 @@ export default function StepAudience() {
                               ) : (
                                 <Trash2 className="mr-1 h-3 w-3" />
                               )}
-                              Ausschlie\u00dfen
+                              Ausschließen
                             </Button>
                           </div>
                         </div>
@@ -260,7 +260,7 @@ export default function StepAudience() {
                 </Label>
                 {audience.includedAudiences.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Keine Zielgruppen ausgew\u00e4hlt
+                    Keine Zielgruppen ausgewählt
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -287,7 +287,7 @@ export default function StepAudience() {
                 </Label>
                 {audience.excludedAudiences.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Keine Ausschl\u00fcsse
+                    Keine Ausschlüsse
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">

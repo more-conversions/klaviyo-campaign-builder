@@ -16,12 +16,61 @@ export type SendMethod = "immediate" | "scheduled" | "smart_send_time";
 // ===== Brand & Setup =====
 
 export interface BrandConfig {
+  brandId?: string;
   name: string;
   tonality: string;
   targetAudience: string;
   klaviyoApiKey: string;
   llmProvider: LLMProvider;
   syncedAt?: string;
+}
+
+// ===== Brand (persisted) =====
+
+export interface BrandRecord {
+  id: string;
+  name: string;
+  slug: string;
+  klaviyoApiKeyMasked: string;
+  tonality: string;
+  targetAudience: string;
+  llmProvider: LLMProvider;
+  syncedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  campaignCount: number;
+}
+
+export interface BrandCreateInput {
+  name: string;
+  klaviyoApiKey: string;
+  tonality?: string;
+  targetAudience?: string;
+  llmProvider?: LLMProvider;
+}
+
+export interface BrandUpdateInput {
+  name?: string;
+  klaviyoApiKey?: string;
+  tonality?: string;
+  targetAudience?: string;
+  llmProvider?: LLMProvider;
+  syncedAt?: string | null;
+}
+
+// ===== Campaign (persisted) =====
+
+export interface CampaignRecord {
+  id: string;
+  name: string;
+  status: string;
+  klaviyoCampaignId: string | null;
+  campaignType: string;
+  customGoal: string;
+  wizardData: CampaignWizardData;
+  brand: { id: string; name: string; slug: string };
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ===== Klaviyo Entities =====
@@ -163,7 +212,7 @@ export interface SimilarCampaign {
 // ===== AI =====
 
 export interface AIGenerateRequest {
-  type: "subject_line" | "preview_text" | "body_copy" | "cta" | "headline";
+  type: "subject_line" | "preview_text" | "body_copy" | "cta" | "headline" | "subheadline";
   context: {
     campaignType: CampaignType;
     brandName: string;

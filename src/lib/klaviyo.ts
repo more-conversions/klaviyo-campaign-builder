@@ -41,14 +41,19 @@ export async function getSegments(apiKey: string) {
 
 export async function getCampaigns(apiKey: string, channel: "email" | "sms" = "email") {
   const allCampaigns: any[] = [];
+  const filter = `equals(messages.channel,'${channel}')`;
   let url: string | null =
-    `${KLAVIYO_BASE}/campaigns/?filter=equals(messages.channel,'${channel}')&fields[campaign]=name,status,audiences,send_strategy,send_time,created_at&sort=-created_at`;
+    `${KLAVIYO_BASE}/campaigns/?filter=${filter}&fields[campaign]=name,status,audiences,send_strategy,send_time,created_at&sort=-created_at`;
 
   while (url && allCampaigns.length < 100) {
     const res = await fetch(url, { headers: headers(apiKey) });
-    if (!res.ok) throw new Error(`Klaviyo campaigns error: ${res.status}`);
+    if (!res.ok) {
+      const errBody = await res.text();
+      console.error(`Klaviyo campaigns API error: ${res.status}`, errBody);
+      throw new Error(`Klaviyo campaigns error: ${res.status} - ${errBody}`);
+    }
     const data = await res.json();
-    allCampaigns.push(...data.data);
+    allCampaigns.push(...(data.data || []));
     url = data.links?.next || null;
   }
 
@@ -66,7 +71,11 @@ export async function getCampaignMessages(apiKey: string, campaignId: string) {
     `${KLAVIYO_BASE}/campaigns/${campaignId}/campaign-messages/?fields[campaign-message]=label,channel,content`,
     { headers: headers(apiKey) }
   );
-  if (!res.ok) throw new Error(`Klaviyo campaign messages error: ${res.status}`);
+  if (!res.ok) {
+    const errBody = await res.text();
+    console.error(`Klaviyo campaign messages error: ${res.status}`, errBody);
+    throw new Error(`Klaviyo campaign messages error: ${res.status} - ${errBody}`);
+  }
   const data = await res.json();
   return data.data;
 }

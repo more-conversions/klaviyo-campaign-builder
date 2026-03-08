@@ -39,6 +39,8 @@ import {
   Gift,
   Share2,
   Tag,
+  Save,
+  Database,
 } from "lucide-react";
 
 export default function StepReview() {
@@ -46,6 +48,10 @@ export default function StepReview() {
     getWizardData,
     isCreating,
     setCreating,
+    isSaving,
+    setSaving,
+    campaignId,
+    setCampaignId,
     brand,
     purpose,
     audience,
@@ -65,6 +71,7 @@ export default function StepReview() {
     url: string;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const handlePreview = () => {
     try {
@@ -77,16 +84,138 @@ export default function StepReview() {
     }
   };
 
+  /** Save or update campaign in the local database */
+  const saveCampaignToDB = async (
+    overrides: {
+      klaviyoCampaignId?: string;
+      status?: string;
+    } = {}
+  ): Promise<string | null> => {
+    const wizardData = getWizardData();
+    const campaignName = `${wizardData.brand.name} \u2013 ${wizardData.purpose.campaignType}`;
+
+    // Build the payload (without klaviyoApiKey in wizardData for security)
+    const { klaviyoApiKey, ...safeBrand } = wizardData.brand;
+    const safeWizardData = { ...wizardData, brand: safeBrand };
+
+    if (campaignId) {
+      // UPDATE existing campaign
+      const res = await fetch(`/api/campaigns/${campaignId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: campaignName,
+          campaignType: wizardData.purpose.campaignType,
+          customGoal: wizardData.purpose.customGoal,
+          wizardData: safeWizardData,
+          ...overrides,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? `Speichern fehlgeschlagen: ${res.status}`);
+      }
+
+      return campaignId;
+    } else {
+      // CREATE new campaign
+      if (!wizardData.brand.brandId) {
+        throw new Error(
+          "Bitte wähle eine gespeicherte Brand aus, um die Kampagne in der Datenbank zu speichern."
+        );
+      }
+
+      const res = await fetch("/api/campaigns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: campaignName,
+          brandId: wizardData.brand.brandId,
+          campaignType: wizardData.purpose.campaignType,
+          customGoal: wizardData.purpose.customGoal,
+          wizardData: safeWizardData,
+          status: overrides.status ?? "draft",
+          klaviyoCampaignId: overrides.klaviyoCampaignId ?? null,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? `Speichern fehlgeschlagen: ${res.status}`);
+      }
+
+      const data = await res.json();
+      setCampaignId(data.id);
+      return data.id;
+    }
+  };
+
+  /** Save as draft */
+  const handleSaveDraft = async () => {
+    setSaving(true);
+    setError(null);
+    setSaveSuccess(false);
+
+    try {
+      await saveCampaignToDB({ status: "draft" });
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Fehler beim Speichern des Entwurfs."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Create in Klaviyo and persist to DB */
   const handleCreate = async () => {
     setCreating(true);
     setError(null);
 
     try {
       const wizardData = getWizardData();
+      const templateHtml = buildEmailHtml(wizardData);
+
+      // 1. Save to DB first (as "creating" status)
+      let savedId: string | null = null;
+      if (wizardData.brand.brandId) {
+        try {
+          savedId = await saveCampaignToDB({ status: "creating" });
+        } catch (saveErr) {
+          // Non-blocking: continue with Klaviyo creation even if DB save fails
+          console.warn("DB save before Klaviyo creation failed:", saveErr);
+        }
+      }
+
+      // 2. Create in Klaviyo
+      const payload = {
+        apiKey: wizardData.brand.klaviyoApiKey,
+        campaignName: `${wizardData.brand.name} \u2013 ${wizardData.purpose.campaignType}`,
+        subjectLine: wizardData.copy.subjectLine,
+        previewText: wizardData.copy.previewText,
+        includedAudiences: wizardData.audience.includedAudiences.map((a) => a.id),
+        excludedAudiences: wizardData.audience.excludedAudiences.map((a) => a.id),
+        templateHtml,
+        templateName: wizardData.template.templateName || `${wizardData.brand.name} Template`,
+        sendStrategy: wizardData.sendSettings.sendMethod === "immediate"
+          ? { method: "immediate" }
+          : wizardData.sendSettings.sendMethod === "scheduled"
+            ? { method: "static", datetime: wizardData.sendSettings.scheduledDate }
+            : { method: "smart_send_time" },
+        smartSending: wizardData.sendSettings.smartSending,
+        trackClicks: wizardData.sendSettings.trackClicks,
+        trackOpens: wizardData.sendSettings.trackOpens,
+      };
+
       const response = await fetch("/api/klaviyo/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(wizardData),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -97,14 +226,35 @@ export default function StepReview() {
       }
 
       const data = await response.json();
+      const klaviyoCampaignId = data.campaignId ?? data.id ?? "unknown";
+
+      // 3. Update DB record with Klaviyo campaign ID
+      if (savedId || campaignId) {
+        try {
+          await saveCampaignToDB({
+            klaviyoCampaignId,
+            status: "created",
+          });
+        } catch (updateErr) {
+          console.warn("DB update after Klaviyo creation failed:", updateErr);
+        }
+      }
+
       setCreatedCampaign({
-        id: data.campaignId ?? data.id ?? "unknown",
+        id: klaviyoCampaignId,
         url:
           data.url ??
-          `https://www.klaviyo.com/campaign/${data.campaignId ?? data.id}/wizard`,
+          `https://www.klaviyo.com/campaign/${klaviyoCampaignId}/wizard`,
       });
       setSuccessOpen(true);
     } catch (err) {
+      // If Klaviyo creation failed, revert DB status back to draft
+      if (campaignId) {
+        try {
+          await saveCampaignToDB({ status: "draft" });
+        } catch {}
+      }
+
       setError(
         err instanceof Error
           ? err.message
@@ -167,13 +317,23 @@ export default function StepReview() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CheckCircle className="h-5 w-5" />
-            Zusammenfassung
-          </CardTitle>
-          <CardDescription>
-            Überprüfe alle Einstellungen bevor du die Kampagne erstellst.
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <CheckCircle className="h-5 w-5" />
+                Zusammenfassung
+              </CardTitle>
+              <CardDescription>
+                Überprüfe alle Einstellungen bevor du die Kampagne erstellst.
+              </CardDescription>
+            </div>
+            {campaignId && (
+              <Badge variant="outline" className="gap-1">
+                <Database className="h-3 w-3" />
+                Gespeichert
+              </Badge>
+            )}
+          </div>
         </CardHeader>
       </Card>
 
@@ -181,43 +341,32 @@ export default function StepReview() {
         {/* Brand */}
         <SectionCard icon={Settings} title="Brand">
           <InfoRow label="Name" value={brand?.name} />
-          <InfoRow label="Branche" value={brand?.industry} />
-          <InfoRow label="Tonalität" value={brand?.tone} />
-          <InfoRow
-            label="Farben"
-            value={
-              brand?.colors ? (
-                <div className="flex gap-1">
-                  {Object.entries(brand.colors).map(([key, color]) => (
-                    <div key={key} className="flex items-center gap-1">
-                      <div
-                        className="w-4 h-4 rounded border"
-                        style={{ backgroundColor: color as string }}
-                      />
-                      <span className="text-xs">{key}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : null
-            }
-          />
+          <InfoRow label="Tonalität" value={brand?.tonality} />
+          <InfoRow label="Zielgruppe" value={brand?.targetAudience} />
+          <InfoRow label="LLM Provider" value={brand?.llmProvider === "openai" ? "OpenAI" : "Anthropic"} />
         </SectionCard>
 
         {/* Purpose */}
         <SectionCard icon={Target} title="Kampagnen-Zweck">
           <InfoRow label="Typ" value={purpose?.campaignType} />
-          <InfoRow label="Ziel" value={purpose?.goal} />
-          <InfoRow label="Beschreibung" value={purpose?.description} />
+          <InfoRow label="Ziel" value={purpose?.customGoal} />
         </SectionCard>
 
         {/* Audience */}
         <SectionCard icon={Users} title="Zielgruppe">
-          <InfoRow label="Segment/Liste" value={audience?.listName ?? audience?.listId} />
           <InfoRow
-            label="Ausschlüsse"
+            label="Eingeschlossen"
             value={
-              audience?.excludedSegments?.length
-                ? audience.excludedSegments.join(", ")
+              audience?.includedAudiences?.length
+                ? audience.includedAudiences.map((a) => a.name).join(", ")
+                : null
+            }
+          />
+          <InfoRow
+            label="Ausgeschlossen"
+            value={
+              audience?.excludedAudiences?.length
+                ? audience.excludedAudiences.map((a) => a.name).join(", ")
                 : null
             }
           />
@@ -225,7 +374,9 @@ export default function StepReview() {
 
         {/* Template */}
         <SectionCard icon={Layout} title="Template">
-          <InfoRow label="Template" value={template?.name ?? template?.id} />
+          <InfoRow label="Modus" value={template?.mode === "existing" ? "Bestehendes Template" : "Neues Template"} />
+          {template?.mode === "new" && <InfoRow label="Name" value={template?.templateName} />}
+          {template?.mode === "existing" && <InfoRow label="Template-ID" value={template?.selectedTemplateId} />}
         </SectionCard>
 
         {/* Banner */}
@@ -254,8 +405,8 @@ export default function StepReview() {
 
         {/* CTAs */}
         <SectionCard icon={MousePointerClick} title="CTAs">
-          {ctas && ctas.length > 0 ? (
-            ctas.map(
+          {ctas?.ctas && ctas.ctas.length > 0 ? (
+            ctas.ctas.map(
               (
                 cta: { text: string; url: string; type: string },
                 idx: number
@@ -267,7 +418,7 @@ export default function StepReview() {
                   >
                     {cta.type === "primary" ? "Primär" : "Sekundär"}
                   </Badge>
-                  <span className="font-medium">{cta.text || "—"}</span>
+                  <span className="font-medium">{cta.text || "\u2014"}</span>
                   {cta.url && (
                     <span className="text-muted-foreground text-xs truncate max-w-[150px]">
                       {cta.url}
@@ -288,8 +439,8 @@ export default function StepReview() {
           <InfoRow
             label="Countdown"
             value={
-              specialElements?.countdown?.enabled
-                ? `Bis ${specialElements.countdown.endDate}`
+              specialElements?.countdownEnabled
+                ? `Bis ${specialElements.countdownEndDate ? new Date(specialElements.countdownEndDate).toLocaleDateString("de-DE") : "\u2014"}`
                 : "Deaktiviert"
             }
           />
@@ -311,9 +462,9 @@ export default function StepReview() {
         <SectionCard icon={Clock} title="Versand">
           <InfoRow
             label="Methode"
-            value={sendMethodLabel(sendSettings?.method ?? "immediate")}
+            value={sendMethodLabel(sendSettings?.sendMethod ?? "immediate")}
           />
-          {sendSettings?.method === "scheduled" && (
+          {sendSettings?.sendMethod === "scheduled" && (
             <InfoRow label="Datum" value={sendSettings?.scheduledDate} />
           )}
           <InfoRow
@@ -339,10 +490,24 @@ export default function StepReview() {
               <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
               <div>
                 <p className="font-medium text-destructive">
-                  Fehler beim Erstellen
+                  Fehler
                 </p>
                 <p className="text-sm text-muted-foreground">{error}</p>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Save Success */}
+      {saveSuccess && (
+        <Card className="border-green-500 bg-green-50">
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3">
+              <CheckCircle className="h-5 w-5 text-green-600 shrink-0" />
+              <p className="text-sm font-medium text-green-700">
+                Kampagne wurde als Entwurf gespeichert.
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -355,9 +520,30 @@ export default function StepReview() {
             <Eye className="h-4 w-4 mr-2" />
             E-Mail Vorschau
           </Button>
+
+          {brand?.brandId && (
+            <Button
+              variant="outline"
+              onClick={handleSaveDraft}
+              disabled={isSaving || isCreating}
+              className="w-full sm:w-auto"
+            >
+              {isSaving ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              {isSaving
+                ? "Wird gespeichert..."
+                : campaignId
+                  ? "Entwurf aktualisieren"
+                  : "Als Entwurf speichern"}
+            </Button>
+          )}
+
           <Button
             onClick={handleCreate}
-            disabled={isCreating}
+            disabled={isCreating || isSaving}
             className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white"
           >
             {isCreating ? (
@@ -402,7 +588,8 @@ export default function StepReview() {
               Kampagne erstellt!
             </DialogTitle>
             <DialogDescription>
-              Deine Kampagne wurde erfolgreich in Klaviyo erstellt.
+              Deine Kampagne wurde erfolgreich in Klaviyo erstellt
+              {campaignId ? " und in der Datenbank gespeichert" : ""}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2">
@@ -415,6 +602,14 @@ export default function StepReview() {
                       {createdCampaign.id}
                     </code>
                   </div>
+                  {campaignId && (
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Datenbank-ID:</span>
+                      <code className="bg-muted px-2 py-0.5 rounded text-xs font-mono">
+                        {campaignId}
+                      </code>
+                    </div>
+                  )}
                 </div>
                 <Button variant="outline" asChild className="w-full">
                   <a

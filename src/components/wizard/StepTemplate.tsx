@@ -85,7 +85,7 @@ export default function StepTemplate() {
           <CardTitle>Template</CardTitle>
         </div>
         <CardDescription>
-          W\u00e4hle ein bestehendes Template oder erstelle ein neues f\u00fcr deine
+          Wähle ein bestehendes Template oder erstelle ein neues für deine
           Kampagne.
         </CardDescription>
       </CardHeader>
@@ -117,7 +117,7 @@ export default function StepTemplate() {
                 Bestehendes Template verwenden
               </span>
               <span className="text-xs text-muted-foreground">
-                W\u00e4hle ein bereits vorhandenes Klaviyo-Template aus
+                Wähle ein bereits vorhandenes Klaviyo-Template aus
               </span>
             </button>
 
@@ -144,7 +144,7 @@ export default function StepTemplate() {
               />
               <span className="font-medium">Neues Template erstellen</span>
               <span className="text-xs text-muted-foreground">
-                Erstelle ein komplett neues Template f\u00fcr diese Kampagne
+                Erstelle ein komplett neues Template für diese Kampagne
               </span>
             </button>
           </div>
@@ -157,7 +157,7 @@ export default function StepTemplate() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label>
-                Verf\u00fcgbare Templates ({templates.length})
+                Verfügbare Templates ({templates.length})
               </Label>
               <Button
                 variant="ghost"
@@ -236,7 +236,7 @@ export default function StepTemplate() {
               <div className="flex items-center gap-2">
                 <Badge variant="default">
                   <CheckCircle className="mr-1 h-3 w-3" />
-                  Template ausgew\u00e4hlt
+                  Template ausgewählt
                 </Badge>
                 <span className="text-xs text-muted-foreground">
                   ID: {template.selectedTemplateId}
@@ -252,7 +252,7 @@ export default function StepTemplate() {
             <Label htmlFor="template-name">Template-Name</Label>
             <Input
               id="template-name"
-              placeholder="z.B. Newsletter M\u00e4rz 2026"
+              placeholder="z.B. Newsletter März 2026"
               value={template.templateName || ""}
               onChange={(e) => setTemplate({ templateName: e.target.value })}
             />

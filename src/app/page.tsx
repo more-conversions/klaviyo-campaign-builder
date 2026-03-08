@@ -48,14 +48,21 @@ export default function Home() {
         </div>
 
         {/* CTA */}
-        <div className="text-center">
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-2 bg-gray-900 text-white px-8 py-4 rounded-xl text-lg font-semibold hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center justify-center gap-2 bg-gray-900 text-white px-8 py-4 rounded-xl text-lg font-semibold hover:bg-gray-800 transition-colors"
           >
             <Mail className="w-5 h-5" />
             Kampagne erstellen
             <ArrowRight className="w-5 h-5" />
+          </Link>
+          <Link
+            href="/brands"
+            className="inline-flex items-center justify-center gap-2 bg-white text-gray-900 border border-gray-300 px-8 py-4 rounded-xl text-lg font-semibold hover:bg-gray-50 transition-colors"
+          >
+            <Database className="w-5 h-5" />
+            Brands verwalten
           </Link>
         </div>
 

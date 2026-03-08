@@ -6,18 +6,26 @@ let openaiClient: OpenAI | null = null;
 
 function getPinecone() {
   if (!pineconeClient) {
-    pineconeClient = new Pinecone({
-      apiKey: process.env.PINECONE_API_KEY!,
-    });
+    const apiKey = process.env.PINECONE_API_KEY;
+    if (!apiKey) {
+      throw new Error(
+        "Pinecone API Key ist nicht konfiguriert. Bitte PINECONE_API_KEY in der .env.local Datei setzen."
+      );
+    }
+    pineconeClient = new Pinecone({ apiKey });
   }
   return pineconeClient;
 }
 
 function getOpenAI() {
   if (!openaiClient) {
-    openaiClient = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY!,
-    });
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      throw new Error(
+        "OpenAI API Key ist nicht konfiguriert. Bitte OPENAI_API_KEY in der .env.local Datei setzen."
+      );
+    }
+    openaiClient = new OpenAI({ apiKey });
   }
   return openaiClient;
 }

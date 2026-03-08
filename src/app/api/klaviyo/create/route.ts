@@ -47,10 +47,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 1: Create the email template
-    const templateId = await createTemplate(apiKey, {
-      name: templateName || `${campaignName} Template`,
-      html: templateHtml,
-    });
+    const templateId = await createTemplate(
+      apiKey,
+      templateName || `${campaignName} Template`,
+      templateHtml
+    );
 
     // Step 2: Create the campaign
     const { campaignId, messageId } = await createCampaign(apiKey, {
