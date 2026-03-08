@@ -39,11 +39,12 @@ interface CTA {
 }
 
 export default function StepCTAs() {
-  const { ctas, setCTAs, brand, purpose } = useCampaignStore();
+  const { ctas: ctasData, setCTAs, brand, purpose } = useCampaignStore();
+  const ctas = ctasData?.ctas ?? [];
 
   const [loadingAI, setLoadingAI] = useState(false);
   const [ctaSuggestions, setCtaSuggestions] = useState<string[]>([]);
-  const [autoUtm, setAutoUtm] = useState(false);
+  const [autoUtm, setAutoUtm] = useState(ctasData?.autoUtm ?? false);
   const [utmParams, setUtmParams] = useState({
     utm_source: "klaviyo",
     utm_medium: "email",
@@ -51,18 +52,18 @@ export default function StepCTAs() {
   });
 
   const addCTA = () => {
-    setCTAs([...ctas, { text: "", url: "", type: "primary" }]);
+    setCTAs({ ctas: [...ctas, { text: "", url: "", type: "primary" }] });
   };
 
   const removeCTA = (index: number) => {
-    setCTAs(ctas.filter((_: CTA, i: number) => i !== index));
+    setCTAs({ ctas: ctas.filter((_: CTA, i: number) => i !== index) });
   };
 
   const updateCTA = (index: number, field: keyof CTA, value: string) => {
     const updated = ctas.map((cta: CTA, i: number) =>
       i === index ? { ...cta, [field]: value } : cta
     );
-    setCTAs(updated);
+    setCTAs({ ctas: updated });
   };
 
   const generateCTAs = async () => {
@@ -91,12 +92,12 @@ export default function StepCTAs() {
 
   const applySuggestion = (suggestion: string) => {
     if (ctas.length === 0) {
-      setCTAs([{ text: suggestion, url: "", type: "primary" }]);
+      setCTAs({ ctas: [{ text: suggestion, url: "", type: "primary" }] });
     } else {
       const updated = ctas.map((cta: CTA, i: number) =>
         i === 0 ? { ...cta, text: suggestion } : cta
       );
-      setCTAs(updated);
+      setCTAs({ ctas: updated });
     }
   };
 
@@ -248,7 +249,7 @@ export default function StepCTAs() {
                 type="checkbox"
                 id="auto-utm"
                 checked={autoUtm}
-                onChange={(e) => setAutoUtm(e.target.checked)}
+                onChange={(e) => { setAutoUtm(e.target.checked); setCTAs({ autoUtm: e.target.checked }); }}
                 className="h-4 w-4 rounded border-gray-300"
               />
               <Label htmlFor="auto-utm" className="flex items-center gap-2">
