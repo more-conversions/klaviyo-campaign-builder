@@ -429,7 +429,7 @@ export default function BrandsPage() {
                   <Select
                     value={form.tonality}
                     onValueChange={(value) =>
-                      setForm((f) => ({ ...f, tonality: value }))
+                      setForm((f) => ({ ...f, tonality: value ?? "" }))
                     }
                   >
                     <SelectTrigger id="brand-tonality">
@@ -468,7 +468,7 @@ export default function BrandsPage() {
                     onValueChange={(value) =>
                       setForm((f) => ({
                         ...f,
-                        llmProvider: value as LLMProvider,
+                        llmProvider: (value ?? "openai") as LLMProvider,
                       }))
                     }
                   >

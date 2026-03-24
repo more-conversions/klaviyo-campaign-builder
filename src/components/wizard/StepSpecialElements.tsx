@@ -63,19 +63,10 @@ export default function StepSpecialElements() {
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const countdown = specialElements?.countdown ?? {
-    enabled: false,
-    endDate: "",
-  };
+  const countdownEnabled = specialElements?.countdownEnabled ?? false;
+  const countdownEndDate = specialElements?.countdownEndDate ?? "";
   const discountCode = specialElements?.discountCode ?? "";
   const socialLinks: SocialLink[] = specialElements?.socialLinks ?? [];
-
-  const updateCountdown = (updates: Partial<typeof countdown>) => {
-    setSpecialElements({
-      ...specialElements,
-      countdown: { ...countdown, ...updates },
-    });
-  };
 
   const updateDiscountCode = (code: string) => {
     setSpecialElements({
@@ -151,9 +142,12 @@ export default function StepSpecialElements() {
             <input
               type="checkbox"
               id="countdown-enabled"
-              checked={countdown.enabled}
+              checked={countdownEnabled}
               onChange={(e) =>
-                updateCountdown({ enabled: e.target.checked })
+                setSpecialElements({
+                  ...specialElements,
+                  countdownEnabled: e.target.checked,
+                })
               }
               className="h-4 w-4 rounded border-gray-300"
             />
@@ -162,15 +156,18 @@ export default function StepSpecialElements() {
             </Label>
           </div>
 
-          {countdown.enabled && (
+          {countdownEnabled && (
             <div className="pl-7 space-y-2">
               <Label htmlFor="countdown-end">Enddatum</Label>
               <Input
                 id="countdown-end"
                 type="datetime-local"
-                value={countdown.endDate}
+                value={countdownEndDate}
                 onChange={(e) =>
-                  updateCountdown({ endDate: e.target.value })
+                  setSpecialElements({
+                    ...specialElements,
+                    countdownEndDate: e.target.value,
+                  })
                 }
               />
             </div>
@@ -242,7 +239,7 @@ export default function StepSpecialElements() {
                   <Select
                     value={link.platform}
                     onValueChange={(value) =>
-                      updateSocialLink(index, "platform", value)
+                      updateSocialLink(index, "platform", value ?? "")
                     }
                   >
                     <SelectTrigger className="w-40">

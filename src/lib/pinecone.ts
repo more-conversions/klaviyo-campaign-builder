@@ -104,7 +104,7 @@ export async function syncCampaignsToPinecone(
       })
     );
 
-    await ns.upsert(vectors);
+    await ns.upsert({ records: vectors });
     synced += vectors.length;
   }
 

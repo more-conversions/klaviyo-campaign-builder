@@ -46,7 +46,7 @@ export async function getCampaigns(apiKey: string, channel: "email" | "sms" = "e
     `${KLAVIYO_BASE}/campaigns/?filter=${filter}&fields[campaign]=name,status,audiences,send_strategy,send_time,created_at&sort=-created_at`;
 
   while (url && allCampaigns.length < 100) {
-    const res = await fetch(url, { headers: headers(apiKey) });
+    const res: Response = await fetch(url, { headers: headers(apiKey) });
     if (!res.ok) {
       const errBody = await res.text();
       console.error(`Klaviyo campaigns API error: ${res.status}`, errBody);

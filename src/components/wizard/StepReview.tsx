@@ -11,7 +11,7 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -611,16 +611,15 @@ export default function StepReview() {
                     </div>
                   )}
                 </div>
-                <Button variant="outline" asChild className="w-full">
-                  <a
-                    href={createdCampaign.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    In Klaviyo öffnen
-                  </a>
-                </Button>
+                <a
+                  href={createdCampaign.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", className: "w-full" })}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  In Klaviyo öffnen
+                </a>
               </>
             )}
           </div>

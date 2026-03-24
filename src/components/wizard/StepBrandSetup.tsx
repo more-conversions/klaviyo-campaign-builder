@@ -287,7 +287,7 @@ export default function StepBrandSetup() {
                   <Label>Brand auswählen</Label>
                   <Select
                     value={brand.brandId || ""}
-                    onValueChange={handleSelectBrand}
+                    onValueChange={(value) => handleSelectBrand(value ?? "")}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Brand auswählen...">
@@ -345,7 +345,7 @@ export default function StepBrandSetup() {
               <Label htmlFor="tonality">Tonalität</Label>
               <Select
                 value={brand.tonality}
-                onValueChange={(value) => setBrand({ tonality: value })}
+                onValueChange={(value) => setBrand({ tonality: value ?? "" })}
                 disabled={isSavedMode && !!brand.brandId}
               >
                 <SelectTrigger id="tonality">
@@ -385,7 +385,7 @@ export default function StepBrandSetup() {
               <Select
                 value={brand.llmProvider}
                 onValueChange={(value) =>
-                  setBrand({ llmProvider: value as LLMProvider })
+                  setBrand({ llmProvider: (value ?? "openai") as LLMProvider })
                 }
                 disabled={isSavedMode && !!brand.brandId}
               >

@@ -45,7 +45,11 @@ export default function StepCTAs() {
   const [loadingAI, setLoadingAI] = useState(false);
   const [ctaSuggestions, setCtaSuggestions] = useState<string[]>([]);
   const [autoUtm, setAutoUtm] = useState(ctasData?.autoUtm ?? false);
-  const [utmParams, setUtmParams] = useState({
+  const [utmParams, setUtmParams] = useState<{
+    utm_source: string;
+    utm_medium: string;
+    utm_campaign: string;
+  }>({
     utm_source: "klaviyo",
     utm_medium: "email",
     utm_campaign: purpose?.campaignType ?? "",
@@ -218,7 +222,7 @@ export default function StepCTAs() {
                     <Select
                       value={cta.type}
                       onValueChange={(value) =>
-                        updateCTA(index, "type", value)
+                        updateCTA(index, "type", value ?? "primary")
                       }
                     >
                       <SelectTrigger>

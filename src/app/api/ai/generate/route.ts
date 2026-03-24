@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { provider, ...generateRequest } = body as AIGenerateRequest & { provider?: string };
 
-    const result = await generateCopy(generateRequest, provider);
+    const result = await generateCopy(generateRequest, provider as "openai" | "anthropic" | undefined);
     return NextResponse.json(result);
   } catch (error) {
     console.error('Error generating copy:', error);

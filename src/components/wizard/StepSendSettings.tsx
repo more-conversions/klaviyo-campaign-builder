@@ -53,7 +53,7 @@ const SEND_METHODS: {
 export default function StepSendSettings() {
   const { sendSettings, setSendSettings } = useCampaignStore();
 
-  const method: SendMethod = sendSettings?.method ?? "immediate";
+  const method: SendMethod = sendSettings?.sendMethod ?? "immediate";
   const scheduledDate: string = sendSettings?.scheduledDate ?? "";
   const smartSending: boolean = sendSettings?.smartSending ?? true;
   const trackClicks: boolean = sendSettings?.trackClicks ?? true;
@@ -88,7 +88,7 @@ export default function StepSendSettings() {
                 <button
                   key={option.value}
                   type="button"
-                  onClick={() => updateSettings({ method: option.value })}
+                  onClick={() => updateSettings({ sendMethod: option.value })}
                   className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 text-center transition-all ${
                     isSelected
                       ? "border-primary bg-primary/5"
